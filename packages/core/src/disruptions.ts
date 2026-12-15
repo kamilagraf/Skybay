@@ -5,7 +5,7 @@ import { cmpStr } from './canonical.ts';
 import { idiv } from './intmath.ts';
 import { Lookup } from './lookup.ts';
 import type { Absence, Airport, Closure, Connection, Day, Disruption, EffectiveDay, Flight, Min, Scenario } from './model.ts';
-import { DAY_END } from './model.ts';
+import { NIGHT_END } from './model.ts';
 
 export class DisruptionError extends Error {}
 
@@ -21,7 +21,7 @@ interface FlightState { arrDelta: number; depDelta: number; type: string; cancel
 
 /**
  * Knock-on rule: dep' = max(dep + depDelta, arr' + minTurn(type')). A night-stop keeps
- * dep = DAY_END unless the late arrival pushes it later. Aircraft swaps scale local pax by seats.
+ * dep = NIGHT_END unless the late arrival pushes it later. Aircraft swaps scale local pax by seats.
  */
 export function applyDisruptions(airport: Airport, day: Day, scenario: Scenario | null, upTo: Min | null = null): EffectiveDay {
   if (!scenario) return noDisruptions(day);
@@ -34,7 +34,7 @@ export function applyDisruptions(airport: Airport, day: Day, scenario: Scenario 
   const cur = (f: Flight, s: FlightState): { arr: Min; dep: Min } => {
     const arr = f.arr + s.arrDelta;
     const minTurn = L.types.get(s.type)!.minTurnMin;
-    const dep = f.depNo === null ? Math.max(DAY_END, arr + minTurn) : Math.max(f.dep + s.depDelta, arr + minTurn);
+    const dep = f.depNo === null ? Math.max(NIGHT_END, arr + minTurn) : Math.max(f.dep + s.depDelta, arr + minTurn);
     return { arr, dep };
   };
 

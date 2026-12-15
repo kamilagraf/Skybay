@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyDisruptions, canonicalize, genScenario, genWorld, hashOf, summarize,
+  applyDisruptions, canonicalize, genScenario, genWorld, hashOf, summarize, validateDay,
 } from '@skybay/core';
 
 // Golden hashes. They change only when the generator or model changes ON PURPOSE; record the
 // reason in DECISIONS.md when updating them.
 const GOLDEN = {
-  standard42: { airport: 'ac7ca6a49543d359157f1859f4c2e0f011456c81d96bccbef0ce016c520f0d18', day: '147a3da8836b4d96c5a7cedd2c032598de3bcf14885f01d842e0d62d320d9ff0' },
+  standard42: { airport: 'ac7ca6a49543d359157f1859f4c2e0f011456c81d96bccbef0ce016c520f0d18', day: '48b1c645454e91b9d0a8a77986a1e7d8dfc0f21c7f2ea03bc1d18ac1cd96bec7' },
 };
 
 describe('day generator', () => {
@@ -26,6 +26,9 @@ describe('day generator', () => {
 
   it('only integers anywhere (canonicalize throws on any float)', () => {
     const w = genWorld('7');
+    expect(validateDay(w.airport, w.day)).toEqual([]);
+    const sm = genWorld('7', 'small');
+    expect(validateDay(sm.airport, sm.day)).toEqual([]);
     expect(() => canonicalize(w.airport)).not.toThrow();
     expect(() => canonicalize(w.day)).not.toThrow();
   });
@@ -82,8 +85,9 @@ describe('scenario generator', () => {
     for (let s = 1; s <= 30; s++) {
       const w = genWorld(String(s));
       const scn = genScenario(w.airport, w.day, w.dayHash, `x${s}`, 3000);
+      expect(validateDay(w.airport, w.day)).toEqual([]);
       const eff = applyDisruptions(w.airport, w.day, scn);
-      for (const f of eff.day.flights) expect(f.dep).toBeGreaterThan(f.arr);
+      expect(validateDay(w.airport, eff.day)).toEqual([]); // knock-on preserves the invariants
     }
   });
 });

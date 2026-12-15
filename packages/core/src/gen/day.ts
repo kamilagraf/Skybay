@@ -5,7 +5,7 @@
 import { cmpStr } from '../canonical.ts';
 import { idiv } from '../intmath.ts';
 import type { Airport, Connection, Crew, Day, DayParams, Flight, Skill, Zone } from '../model.ts';
-import { DAY_END, SCHEMA, STANDBY_CREW } from '../model.ts';
+import { DAY_END, NIGHT_END, SCHEMA, STANDBY_CREW } from '../model.ts';
 import { stream } from '../prng.ts';
 
 export const DEFAULT_DAY: Record<'standard' | 'small', DayParams> = {
@@ -82,7 +82,7 @@ function genFlight(airport: Airport, seed: string, n: number): Flight {
     arr = 0; arrNo = null;
     dep = at(long ? ORIG_DEP_LONG : ORIG_DEP_SHORT);
   } else if (kindRoll < 110) {
-    arr = at(NIGHT_ARR); depNo = null; dep = DAY_END;
+    arr = at(NIGHT_ARR); depNo = null; dep = NIGHT_END;
   } else {
     arr = quantilePick(long ? ARR_LONG : ARR_SHORT, u2) * 60 + r.int(0, 59);
     const tr = r.below(1000);
@@ -91,7 +91,7 @@ function genFlight(airport: Airport, seed: string, n: number): Flight {
     else if (cat === 'narrow') extra = tr < 850 ? r.int(0, 35) : tr < 970 ? r.int(50, 120) : r.int(150, 270);
     else extra = tr < 800 ? r.int(20, 90) : r.int(120, 240);
     dep = arr + type.minTurnMin + extra;
-    if (dep > DAY_END - 10) { depNo = null; dep = DAY_END; }
+    if (dep > DAY_END - 10) { depNo = null; dep = NIGHT_END; }
   }
   const sides = (arrNo !== null ? 1 : 0) + (depNo !== null ? 1 : 0);
   return { id, arrNo, depNo, arr, dep, type: type.code, zone, pax: local * sides };

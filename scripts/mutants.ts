@@ -4,7 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-interface Mutant { name: string; file: string; from: string; to: string; }
+interface Mutant { name: string; file: string; from: string; to: string; /** Not observable given a stated invariant; reported, not counted. */ equivalent?: string; }
 const C = 'packages/core/src/';
 const MUTANTS: Mutant[] = [
   { name: 'overlap ignores gate buffer', file: C + 'rules.ts', from: 'return aS < bE + buffer && bS < aE + buffer;', to: 'return aS < bE && bS < aE;' },
@@ -43,12 +43,15 @@ const MUTANTS: Mutant[] = [
   { name: 'scenario: picks k-th flight from a list', file: C + 'gen/scenario.ts', from: "const r = stream(seed, 'disrupt-flight', f.id);", to: "const r = stream(seed, 'disrupt-flight', String(day.flights.indexOf(f) + day.flights.length));" },
   { name: 'disruption: no knock-on to departure', file: C + 'disruptions.ts', from: ': Math.max(f.dep + s.depDelta, arr + minTurn);', to: ': f.dep + s.depDelta;' },
   { name: 'disruption: closures may start in the past', file: C + 'disruptions.ts', from: 'if (!(d.from >= d.at && d.to > d.from)) fail(\'closure needs at <= from < to\');', to: 'if (!(d.to > d.from)) fail(\'closure needs at <= from < to\');' },
-  { name: 'tasks: DEP task not clipped to arrival', file: C + 'lookup.ts', from: 'start: Math.max(f.dep - t.depSvcMin, f.arr)', to: 'start: f.dep - t.depSvcMin' },
+  { name: 'tasks: DEP task not clipped to arrival', file: C + 'lookup.ts', from: 'start: Math.max(f.dep - t.depSvcMin, f.arr)', to: 'start: f.dep - t.depSvcMin',
+    equivalent: 'validateDay guarantees dep - arr >= minTurn >= depSvc for every type, so the clip never binds' },
+  { name: 'validateDay: min-turn invariant not checked', file: C + 'validate.ts', from: 'if (f.dep - f.arr < t.minTurnMin) errs.push', to: 'if (false) errs.push' },
 ];
 
 const filter = process.argv[2];
 const results: { name: string; killed: boolean; by: string }[] = [];
 for (const m of MUTANTS.filter((x) => !filter || x.name.includes(filter))) {
+  if (m.equivalent) { console.log(`EQUIV     ${m.name}\n          (${m.equivalent})`); continue; }
   const src = readFileSync(m.file, 'utf8');
   if (src.split(m.from).length !== 2) throw new Error(`mutant '${m.name}': pattern must occur exactly once in ${m.file}`);
   writeFileSync(m.file, src.replace(m.from, m.to));

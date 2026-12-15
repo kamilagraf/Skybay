@@ -5,7 +5,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  Lookup, applyDisruptions, check, checkRepair, deriveTasks, fixtures, genScenario, genWorld, rules,
+  Lookup, applyDisruptions, check, checkRepair, deriveTasks, fixtures, genScenario, genWorld,
   type Airport, type EffectiveDay, type Plan, type Violation, type ViolationKind,
 } from '@skybay/core';
 
@@ -36,6 +36,9 @@ const withCrew = (p: Plan, task: string, crew: string): Plan =>
   ({ ...p, crews: p.crews.map(([t, c]) => [t, t === task ? crew : c] as [string, string]) });
 const has = (vs: Violation[], kind: ViolationKind, pred: (v: Violation) => boolean): boolean => vs.some((v) => v.kind === kind && pred(v));
 const nth = <T>(xs: T[], i: number): T | undefined => (xs.length ? xs[i % xs.length] : undefined);
+// Oracles are written out here, independently of rules.ts: a test that asks rules.ts what the
+// right answer is would share any bug in it (the mutation check proved this happens).
+const ov = (aS: number, aE: number, bS: number, bE: number, buf = 0): boolean => aS < bE + buf && bS < aE + buf;
 
 describe('checker properties', () => {
   it('witness fixture plans are legal (no false positives on a valid plan)', () => {
@@ -54,7 +57,7 @@ describe('checker properties', () => {
       const pairs: [string, string][] = [];
       for (const a of c.eff.day.flights) for (const b of c.eff.day.flights) {
         const gb = c.L.gates.get(gateOf.get(b.id)!)!;
-        if (a.id !== b.id && gb.kind !== 'OVERFLOW' && gb.id !== gateOf.get(a.id) && rules.overlaps(a.arr, a.dep, b.arr, b.dep, c.airport.gateBufferMin)) pairs.push([a.id, b.id]);
+        if (a.id !== b.id && gb.kind !== 'OVERFLOW' && gb.id !== gateOf.get(a.id) && ov(a.arr, a.dep, b.arr, b.dep, c.airport.gateBufferMin)) pairs.push([a.id, b.id]);
       }
       const pr = nth(pairs, i);
       fc.pre(pr !== undefined);
@@ -97,7 +100,7 @@ describe('checker properties', () => {
       for (const x of c.eff.day.flights) for (const y of c.eff.day.flights) {
         const sx = c.L.type(x).size, sy = c.L.type(y).size;
         if (x.id !== y.id && sx >= r.ifAtLeast && sy > r.thenAtMost && sx <= ga.maxSize && sy <= gb.maxSize
-          && rules.overlaps(x.arr, x.dep, y.arr, y.dep, c.airport.gateBufferMin)) pairs.push([x.id, y.id]);
+          && ov(x.arr, x.dep, y.arr, y.dep, c.airport.gateBufferMin)) pairs.push([x.id, y.id]);
       }
       const pr = nth(pairs, j);
       fc.pre(pr !== undefined);
@@ -118,14 +121,14 @@ describe('checker properties', () => {
       const vs = check(c.airport, c.eff, p);
       // any other task of that crew, on another flight, overlapping in time, must be reported
       for (const o of tasks) {
-        if (o.flight !== t.flight && crewOf.get(o.id) === crew.id && rules.overlaps(t.start, t.end, o.start, o.end)) {
+        if (o.flight !== t.flight && crewOf.get(o.id) === crew.id && ov(t.start, t.end, o.start, o.end)) {
           expect(has(vs, 'CREW_OVERLAP', (v) => v.tasks.includes(t.id) && v.tasks.includes(o.id))).toBe(true);
         }
       }
       const f = c.L.flights.get(t.flight)!;
       const gate = c.L.gates.get(new Map(c.plan.gates).get(f.id)!)!;
-      const need = rules.requiredSkills(c.L.type(f), gate);
-      expect(has(vs, 'CREW_SKILL', (v) => v.tasks.includes(t.id))).toBe(!need.every((s) => crew.skills.includes(s)));
+      const need = [c.L.type(f).crewSkill, ...(gate.kind === 'CONTACT' ? [] : ['REMOTE'])];
+      expect(has(vs, 'CREW_SKILL', (v) => v.tasks.includes(t.id))).toBe(!need.every((s) => (crew.skills as string[]).includes(s)));
       const dep = c.L.depot(gate.id);
       expect(has(vs, 'CREW_SHIFT', (v) => v.tasks.includes(t.id))).toBe(t.start - dep < crew.shiftStart || t.end + dep > crew.shiftEnd);
     }), { numRuns: 300 });

@@ -16,6 +16,11 @@ export type Skill = 'NARROW' | 'WIDE' | 'SUPER' | 'REMOTE';
 export type GateKind = 'CONTACT' | 'REMOTE' | 'OVERFLOW';
 
 export const DAY_END: Min = 1440;
+/**
+ * A night-stop occupies its stand until NIGHT_END (06:00 next day), past any same-day departure,
+ * so a departure delayed beyond midnight still conflicts with a night-stop on the same stand.
+ */
+export const NIGHT_END: Min = 1800;
 export const SCHEMA = 1;
 export const STANDBY_CREW: CrewId = 'STANDBY';
 export const OVERFLOW_GATE: GateId = 'OVF';
@@ -85,7 +90,7 @@ export interface Flight {
   id: FlightId;
   /** null: aircraft is on stand at the start of the day (originating), arr = 0. */
   arrNo: string | null;
-  /** null: night-stop, the aircraft stays until DAY_END. */
+  /** null: night-stop, the aircraft stays until NIGHT_END. */
   depNo: string | null;
   /** Gate occupancy is the half-open interval [arr, dep). */
   arr: Min;

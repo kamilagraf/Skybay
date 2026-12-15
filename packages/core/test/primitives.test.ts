@@ -52,6 +52,14 @@ describe('xoshiro128** PRNG', () => {
     expect(Array.from({ length: 5 }, () => r2.u32())).toEqual([2463954730, 5524658, 74256371, 1905451993, 3123413897]);
   });
 
+  it('below() rejection sampling matches known answers (n = 2^31+1 rejects about half the draws)', () => {
+    const r = new Rng(1, 2, 3, 4);
+    expect(Array.from({ length: 12 }, () => r.below(2 ** 31 + 1))).toEqual(
+      [11520, 0, 5927040, 70819200, 2031721883, 1637235492, 1287239034, 337829053, 2142557243, 2006103318, 1001584594, 539482314]);
+    const r2 = new Rng(1, 2, 3, 4);
+    expect(Array.from({ length: 12 }, () => r2.below(1000))).toEqual([520, 0, 40, 200, 883, 492, 34, 849, 597, 804, 53, 243]);
+  });
+
   it('streams are keyed by identity: SHA-256 seeding known answer', () => {
     const r = stream('42', 'flight', 'F0001');
     expect(Array.from({ length: 5 }, () => r.u32())).toEqual([797930821, 1852942480, 1318695994, 1948927892, 3563437110]);

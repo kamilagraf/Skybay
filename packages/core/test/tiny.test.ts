@@ -2,7 +2,7 @@
 // re-derived on paper, never just re-recorded.
 import { describe, expect, it } from 'vitest';
 import {
-  DisruptionError, applyDisruptions, check, checkRepair, diffPlans, noDisruptions, score,
+  DisruptionError, applyDisruptions, check, checkRepair, diffPlans, noDisruptions, score, validateDay,
   type Disruption, type Scenario,
 } from '@skybay/core';
 import { f, plan, tinyAirport, tinyDay } from './tiny.ts';
@@ -27,6 +27,14 @@ describe('score: hand-computed', () => {
     expect(s.terms).toEqual({ walk: 700, remote: 1000, overflow: 0, standby: 0, transferWalk: 210, tightConnection: 0, missedConnection: 0, gateChange: 0, crewChange: 0 });
     expect(s.total).toBe(1910);
     expect(s.counts.remote).toBe(1);
+  });
+
+  it('tight threshold is exact: slack 15 is fine, slack 14 costs 1 minute', () => {
+    // slack = dep - 600 - 21 - 25; dep 661 → 15, dep 660 → 14
+    const at = (dep: number) => score(A, noDisruptions(tinyDay([F1, f('F2', dep - 50, dep, 50)], conn)), plan([['F1', 'A01'], ['F2', 'R01']], crews));
+    expect(at(661).terms.tightConnection).toBe(0);
+    expect(at(661).counts.tightConnections).toBe(0);
+    expect(at(660).terms.tightConnection).toBe(10 * 1 * 5);
   });
 
   it('one missed connection', () => {
@@ -113,6 +121,12 @@ describe('checker: exact boundaries and messages', () => {
     const skill = check(A, noDisruptions(tinyDay([W])), plan([['W1', 'R01']], [['W1/ARR', 'C1'], ['W1/DEP', 'C2']]));
     expect(kinds(skill)).toEqual(['CREW_SKILL']);
     expect(skill[0]!.message).toContain('lacks WIDE');
+    // remote stand needs REMOTE on top of the aircraft skill: C2 has it, a crew without it fails
+    const noRemote = { ...tinyDay([F1]), crews: [{ id: 'CN', kind: 'ROSTER' as const, shiftStart: 360, shiftEnd: 900, skills: ['NARROW' as const] }, tinyDay([]).crews.at(-1)!] };
+    expect(kinds(check(A, noDisruptions(noRemote), plan([['F1', 'A01']], [['F1/ARR', 'CN'], ['F1/DEP', 'CN']])))).toEqual([]);
+    const rem = check(A, noDisruptions(noRemote), plan([['F1', 'R01']], [['F1/ARR', 'CN'], ['F1/DEP', 'CN']]));
+    expect(kinds(rem)).toEqual(['CREW_SKILL', 'CREW_SKILL']);
+    expect(rem[0]!.message).toContain('lacks REMOTE');
     // F1/ARR [600,620) at A01 and Fx/ARR [621,641) at R01: travel A01->R01 is 5 min → conflict
     const Fx = f('FX', 621, 700, 10);
     const chain = check(A, noDisruptions(tinyDay([F1, Fx])), plan([['F1', 'A01'], ['FX', 'R01']], [['F1/ARR', 'C1'], ['F1/DEP', 'C3'], ['FX/ARR', 'C1'], ['FX/DEP', 'C3']]));
@@ -122,6 +136,15 @@ describe('checker: exact boundaries and messages', () => {
       plan([['L1', 'A01']], [['L1/ARR', 'C3'], ['L1/DEP', 'C1']])));
     expect(late(897)).toEqual([]);
     expect(late(898)).toEqual(['CREW_SHIFT']);
+  });
+});
+
+describe('validateDay', () => {
+  it('accepts the tiny day and rejects broken invariants', () => {
+    expect(validateDay(A, tinyDay([F1, F2], conn))).toEqual([]);
+    expect(validateDay(A, tinyDay([f('F1', 600, 639, 1)]))).toEqual(['F1: on stand 39 min, below A320 minimum turn 40']);
+    expect(validateDay(A, tinyDay([F2, F1]))).toContain('flights not strictly sorted at F1');
+    expect(validateDay(A, tinyDay([F1], [{ from: 'F1', to: 'F9', pax: 1 }]))).toContain('connection F1->F9 references an unknown flight');
   });
 });
 

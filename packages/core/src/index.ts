@@ -15,3 +15,4 @@ export * from './gen/day.ts';
 export * from './gen/scenario.ts';
 export * as fixtures from './fixtures.ts';
 export * from './world.ts';
+export * from './validate.ts';
