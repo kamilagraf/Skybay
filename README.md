@@ -77,3 +77,7 @@ day     48b1c645454e91b9d0a8a77986a1e7d8dfc0f21c7f2ea03bc1d18ac1cd96bec7
 
 - [PROJECT.md](PROJECT.md): vision, rules, architecture, model and score.
 - [DECISIONS.md](DECISIONS.md): every design decision, with its reason.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Kamila Graf
