@@ -24,9 +24,11 @@ export function idivCeil(a: number, b: number): number {
   return -idiv(-a, b);
 }
 
-/** "HH:MM" for a minute value (minutes past 24:00 shown as 24:10 etc). */
+/** "HH:MM" for a minute value; the next day is marked "+1" (1800 -> "06:00+1"). */
 export function hhmm(t: number): string {
   const sign = t < 0 ? '-' : '';
   const a = Math.abs(t);
-  return `${sign}${String(idiv(a, 60)).padStart(2, '0')}:${String(mod(a, 60)).padStart(2, '0')}`;
+  const day = idiv(a, 1440);
+  const m = mod(a, 1440);
+  return `${sign}${String(idiv(m, 60)).padStart(2, '0')}:${String(mod(m, 60)).padStart(2, '0')}${day > 0 ? `+${day}` : ''}`;
 }

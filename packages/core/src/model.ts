@@ -144,6 +144,11 @@ export interface Plan {
   schema: number;
   dayHash: string;
   scenarioHash: string | null;
+  /**
+   * The information the plan was made with: disruptions known at or before this minute
+   * (null = all of the scenario, or no scenario). Checking defaults to the same view.
+   */
+  asOf: Min | null;
   /** [flight, gate], sorted by flight id. */
   gates: [FlightId, GateId][];
   /** [task, crew], sorted by task id. */

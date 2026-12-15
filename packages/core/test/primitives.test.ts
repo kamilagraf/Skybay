@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CanonicalError, Rng, canonicalize, hashOf, idiv, idivCeil, sha256Bytes, sha256Hex, stream, toHex } from '@skybay/core';
+import { CanonicalError, Rng, canonicalize, hashOf, hhmm, idiv, idivCeil, sha256Bytes, sha256Hex, stream, toHex } from '@skybay/core';
 
 describe('sha256', () => {
   it('matches FIPS 180-4 known answers', () => {
@@ -85,6 +85,10 @@ describe('xoshiro128** PRNG', () => {
 });
 
 describe('integer math', () => {
+  it('hhmm marks the next day', () => {
+    expect([0, 75, 1439, 1440, 1800, -5].map(hhmm)).toEqual(['00:00', '01:15', '23:59', '00:00+1', '06:00+1', '-00:05']);
+  });
+
   it('idiv/idivCeil are exact floor/ceil', () => {
     fc.assert(fc.property(fc.integer({ min: -1e9, max: 1e9 }), fc.integer({ min: 1, max: 1e6 }), (a, b) => {
       const q = idiv(a, b);

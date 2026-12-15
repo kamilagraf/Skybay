@@ -59,4 +59,4 @@ export const tinyDay = (flights: Flight[], connections: Day['connections'] = [])
 });
 
 export const plan = (gates: [string, string][], crews: [string, string][]): Plan =>
-  ({ schema: 1, dayHash: 'tiny', scenarioHash: null, gates, crews });
+  ({ schema: 1, dayHash: 'tiny', scenarioHash: null, asOf: null, gates, crews });

@@ -10,7 +10,7 @@ import { OVERFLOW_GATE, SCHEMA, STANDBY_CREW } from './model.ts';
 import { stream } from './prng.ts';
 import { deriveTasks } from './lookup.ts';
 
-export function witnessPlan(airport: Airport, eff: EffectiveDay, dayHash: string, scenarioHash: string | null = null): Plan {
+export function witnessPlan(airport: Airport, eff: EffectiveDay, dayHash: string, scenarioHash: string | null = null, asOf: number | null = null): Plan {
   const gb = new GateBook(airport, eff);
   const L = gb.L;
   // Big aircraft first (they have the fewest options), then by arrival, then id.
@@ -36,7 +36,7 @@ export function witnessPlan(airport: Airport, eff: EffectiveDay, dayHash: string
     crewOf.push([t.id, id]);
   }
   return {
-    schema: SCHEMA, dayHash, scenarioHash,
+    schema: SCHEMA, dayHash, scenarioHash, asOf,
     gates: eff.day.flights.map((f) => [f.id, gb.gateOf(f.id)!.id] as [string, string]),
     crews: crewOf.sort((a, b) => cmpStr(a[0], b[0])),
   };
@@ -47,7 +47,7 @@ export function randomPlan(airport: Airport, eff: EffectiveDay, dayHash: string,
   const gates = airport.gates;
   const crews = eff.day.crews;
   return {
-    schema: SCHEMA, dayHash, scenarioHash: null,
+    schema: SCHEMA, dayHash, scenarioHash: null, asOf: null,
     gates: eff.day.flights.map((f) => [f.id, stream(seed, 'rp-gate', f.id).pick(gates).id] as [string, string]),
     crews: deriveTasks(airport, eff.day).map((t) => [t.id, stream(seed, 'rp-crew', t.id).pick(crews).id] as [string, string]),
   };

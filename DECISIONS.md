@@ -143,6 +143,12 @@ Both use the effective (post-disruption) times.
 - Property-test oracles are now written out independently, and hand tests pin the boundaries the mutants found unguarded: slack exactly 15, and `below()` rejection sampling via known answers.
 - `scripts/mutants.ts` is the standing check. Every listed deliberate bug must make the suite fail, except mutants marked `equivalent` with a stated reason.
 
+**D27. A plan records `asOf`: the information it was made with.**
+- `Plan.asOf` is the minute up to which scenario disruptions were known (null = all, or no scenario). `check` and `score` default to that view, and `--upto all` or `--upto HH:MM` evaluates the plan against later reality.
+- Found during the CLI demo. A plan built at 10:00 was being checked against the whole day's disruptions and reported 98 violations it couldn't have known about.
+- Repair needs this distinction everywhere: the plan in force, the information at `now`, and the reality that comes later.
+- Times on the next day print as `06:00+1`.
+
 ### Open questions
 
 - A cost for grandfathered aircraft on a closed stand (D10)?

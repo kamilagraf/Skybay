@@ -154,7 +154,7 @@ function cmdFixture(st: Store, a: Args): void {
   const c = context(st, str(a, 'day'), opt(a, 'scenario'), opt(a, 'upto'));
   let plan: Plan;
   if (which === 'witness') {
-    plan = fixtures.witnessPlan(c.airport, c.eff, c.dayHash, c.scenarioHash);
+    plan = fixtures.witnessPlan(c.airport, c.eff, c.dayHash, c.scenarioHash, c.upTo);
   } else if (which === 'random') {
     const from = opt(a, 'from');
     plan = from
@@ -170,6 +170,13 @@ function cmdFixture(st: Store, a: Args): void {
   console.log(`plan ${hash}${ref ? `  (ref ${ref})` : ''}`);
 }
 
+/** --upto wins; otherwise check the plan against what was known when it was made. 'all' = everything. */
+function upto(a: Args, plan: Plan): string | undefined {
+  const u = opt(a, 'upto');
+  if (u === 'all') return undefined;
+  return u ?? (plan.asOf === null ? undefined : String(plan.asOf));
+}
+
 function printViolations(vs: Violation[], all: boolean): void {
   const byKind = new Map<string, Violation[]>();
   for (const v of vs) byKind.set(v.kind, [...(byKind.get(v.kind) ?? []), v]);
@@ -183,7 +190,7 @@ function printViolations(vs: Violation[], all: boolean): void {
 function cmdCheck(st: Store, a: Args): void {
   const { hash, value: plan } = load<Plan>(st, str(a, 'plan'), 'plan');
   const scnRef = opt(a, 'scenario') ?? plan.scenarioHash;
-  const c = context(st, plan.dayHash, scnRef, opt(a, 'upto'));
+  const c = context(st, plan.dayHash, scnRef, upto(a, plan));
   const prevRef = opt(a, 'prev');
   let vs: Violation[];
   let mode = 'plan';
@@ -207,7 +214,7 @@ function cmdCheck(st: Store, a: Args): void {
 
 function cmdScore(st: Store, a: Args): void {
   const { hash, value: plan } = load<Plan>(st, str(a, 'plan'), 'plan');
-  const c = context(st, plan.dayHash, opt(a, 'scenario') ?? plan.scenarioHash, opt(a, 'upto'));
+  const c = context(st, plan.dayHash, opt(a, 'scenario') ?? plan.scenarioHash, upto(a, plan));
   const prevRef = opt(a, 'prev');
   const repair = prevRef ? { prev: load<Plan>(st, prevRef, 'plan').value, now: time(str(a, 'now')) } : undefined;
   const sc = score(c.airport, c.eff, plan, DEFAULT_WEIGHTS, repair);
@@ -243,7 +250,8 @@ const HELP = `skybay <command> [--db skybay.db]
   gen      --seed S [--preset standard|small] [--flights N] [--crews N] [--out DIR]
   disrupt  --day REF --seed S [--intensity 1000] [--show 8]
   fixture  witness|random --day REF [--scenario REF] [--upto HH:MM] [--seed S] [--from PLAN --perturb K] [--name REF]
-  check    --plan REF [--scenario REF] [--upto HH:MM] [--prev PLAN --now HH:MM] [--all]
+  check    --plan REF [--scenario REF] [--upto HH:MM|all] [--prev PLAN --now HH:MM] [--all]
+           (default view: the disruptions known when the plan was made, i.e. plan.asOf)
   score    --plan REF [--scenario REF] [--upto HH:MM] [--prev PLAN --now HH:MM]
   diff     PLAN_A PLAN_B
   show     REF [--json]
