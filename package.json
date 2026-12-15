@@ -1,0 +1,22 @@
+{
+  "name": "skybay",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.18.0 <23"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "skybay": "node --disable-warning=ExperimentalWarning apps/cli/src/main.ts"
+  },
+  "devDependencies": {
+    "@skybay/core": "workspace:*",
+    "@skybay/store": "workspace:*",
+    "@types/node": "^22.10.0",
+    "fast-check": "^4.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}
